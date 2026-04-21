@@ -1,0 +1,214 @@
+PART 1 – SCHEMA CREATION
+
+-- 1. Create the database
+CREATE DATABASE LibraryDB;
+
+-- 2. Use the database
+USE LibraryDB;
+
+-- 3. Create the Member table
+CREATE TABLE Member (
+    memberID VARCHAR(10) PRIMARY KEY,
+    memberName VARCHAR(100),
+    memberAddress VARCHAR(100),
+    memberPhone VARCHAR(15)
+);
+
+-- 4. Create the Book table
+CREATE TABLE Book (
+    bookID INT AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(100),
+    author VARCHAR(100),
+    price INT,
+    quantity INT
+);
+
+-- 5. Create the Borrowing table
+CREATE TABLE Borrowing (
+    borrowID INT AUTO_INCREMENT PRIMARY KEY,
+    memberID VARCHAR(10),
+    borrowDate DATE,
+    FOREIGN KEY (memberID) REFERENCES Member(memberID)
+);
+
+-- 6. Create the BorrowDetail table
+CREATE TABLE BorrowDetail (
+    borrowID INT,
+    bookID INT,
+    quantityBorrowed INT,
+    PRIMARY KEY (borrowID, bookID),
+    FOREIGN KEY (borrowID) REFERENCES Borrowing(borrowID),
+    FOREIGN KEY (bookID) REFERENCES Book(bookID)
+);
+
+
+
+PART 2 – SAMPLE DATA INSERTION
+-- Insert Members
+INSERT INTO Member VALUES 
+('MEM001', 'Asha', 'Mtoni', '0788992211'),
+('MEM002', 'Farid', 'Magomeni', '0771234567'),
+('MEM003', 'Leila', 'Nyerere Rd', '0756456743');
+
+-- Insert Books
+INSERT INTO Book (title, author, price, quantity) VALUES
+('SQL for Beginners', 'John Smith', 25000, 20),
+('PHP Programming', 'A. Kamau', 30000, 15),
+('Intro to Python', 'Linda James', 35000, 25),
+('Data Structures', 'J. Doe', 40000, 10),
+('Web Dev Basics', 'Brian Otieno', 28000, 5);
+
+-- Insert Borrowing records
+INSERT INTO Borrowing (memberID, borrowDate) VALUES
+('MEM001', '2024-03-15'),
+('MEM002', '2024-03-20'),
+('MEM001', '2024-04-05');
+
+-- Insert BorrowDetail records
+INSERT INTO BorrowDetail VALUES
+(1, 1, 2),
+(1, 3, 1),
+(2, 2, 2),
+(3, 4, 1),
+(3, 5, 1);
+
+
+
+PART 3 – SQL QUERIES.
+
+1. Update the address of MEM001 to "Mlandege" and phone to "0712345678"
+UPDATE Member
+SET memberAddress = 'Mlandege', memberPhone = '0712345678'
+WHERE memberID = 'MEM001';
+
+2. Apply a 10% discount to the price of all books
+UPDATE Book
+SET price = price * 0.9;
+
+3. Delete the book with bookID = 5
+DELETE FROM Book
+WHERE bookID = 5;
+
+
+4. Retrieve all book records
+SELECT * FROM Book;
+
+
+ 5. Retrieve unique member addresses
+SELECT DISTINCT memberAddress FROM Member;
+
+6. Retrieve all books with quantity greater than 10
+SELECT * FROM Book
+WHERE quantity > 10;
+
+7. List all members and the dates they borrowed books
+
+SELECT M.memberName, B.borrowDate
+FROM Member M
+JOIN Borrowing B ON M.memberID = B.memberID;
+
+
+8. List members with the titles and quantities of books they borrowed
+
+SELECT M.memberName, BK.title, BD.quantityBorrowed
+FROM Member M
+JOIN Borrowing B ON M.memberID = B.memberID
+JOIN BorrowDetail BD ON B.borrowID = BD.borrowID
+JOIN Book BK ON BD.bookID = BK.bookID;
+
+9. Find the names of members who borrowed books on "2024-03-20"
+SELECT M.memberName
+FROM Member M
+JOIN Borrowing B ON M.memberID = B.memberID
+WHERE B.borrowDate = '2024-03-20';
+
+
+ 10. Find the names of members who borrowed "SQL for Beginners"
+SELECT DISTINCT M.memberName
+FROM Member M
+JOIN Borrowing B ON M.memberID = B.memberID
+JOIN BorrowDetail BD ON B.borrowID = BD.borrowID
+JOIN Book BK ON BD.bookID = BK.bookID
+WHERE BK.title = 'SQL for Beginners';
+
+
+11. Retrieve books that have never been borrowed
+
+SELECT * FROM Book
+WHERE bookID NOT IN (
+    SELECT DISTINCT bookID FROM BorrowDetail
+);
+
+
+12. Retrieve all books sorted by price in descending order
+SELECT * FROM Book
+ORDER BY price DESC;
+
+
+13. Show each book title with its expected revenue (price × quantity borrowed)
+SELECT BK.title, SUM(BK.price * BD.quantityBorrowed) AS expectedRevenue
+FROM Book BK
+JOIN BorrowDetail BD ON BK.bookID = BD.bookID
+GROUP BY BK.title;
+
+
+14. Count the number of available books in the system
+SELECT COUNT(*) AS numberOfBooks FROM Book;
+
+
+15. Retrieve the highest book price
+SELECT MAX(price) AS highestPrice FROM Book;
+
+16. Retrieve the title of the most expensive book
+
+SELECT title FROM Book
+WHERE price = (SELECT MAX(price) FROM Book);
+
+
+17. Retrieve the title of the cheapest book
+SELECT title FROM Book
+WHERE price = (SELECT MIN(price) FROM Book);
+
+
+18. Retrieve the highest total cost of a borrowed book (price × quantity)
+SELECT MAX(BK.price * BD.quantityBorrowed) AS highestBorrowCost
+FROM Book BK
+JOIN BorrowDetail BD ON BK.bookID = BD.bookID;
+
+19. Get the most recent borrowing record
+
+SELECT * FROM Borrowing
+ORDER BY borrowDate DESC
+LIMIT 1;
+
+
+20. Find the name of the member with the most recent borrowing
+SELECT M.memberName
+FROM Member M
+JOIN Borrowing B ON M.memberID = B.memberID
+ORDER BY B.borrowDate DESC
+LIMIT 1;
+
+21. Show each book title with total quantity borrowed
+SELECT BK.title, SUM(BD.quantityBorrowed) AS totalBorrowed
+FROM Book BK
+JOIN BorrowDetail BD ON BK.bookID = BD.bookID
+GROUP BY BK.title;
+
+
+22. Show each book title with remaining quantity
+
+SELECT BK.title, BK.quantity - IFNULL(SUM(BD.quantityBorrowed), 0) AS remainingQuantity
+FROM Book BK
+LEFT JOIN BorrowDetail BD ON BK.bookID = BD.bookID
+GROUP BY BK.title, BK.quantity;
+
+
+23. Show titles of books with remaining quantity ≤ 5
+
+SELECT BK.title
+FROM Book BK
+LEFT JOIN BorrowDetail BD ON BK.bookID = BD.bookID
+GROUP BY BK.title, BK.quantity
+HAVING BK.quantity - IFNULL(SUM(BD.quantityBorrowed), 0) <= 5;
+
